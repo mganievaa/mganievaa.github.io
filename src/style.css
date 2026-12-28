@@ -182,7 +182,7 @@ html body.page-project main.page .project-wrap > .gallery.video-gallery > .galle
     --video-frame-max-height: 520px;
 }
 
-html body.page-project main.page .project-wrap > .gallery.video-gallery > .gallery-item:not(.is-portrait):not(.is-square) {
+html body.page-project main.page .project-wrap > .gallery.video-gallery > .gallery-item.is-landscape {
     --video-item-max-width: 720px;
     --video-frame-max-height: 520px;
 }

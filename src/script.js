@@ -114,32 +114,59 @@ document.addEventListener('DOMContentLoaded', () => {
                 item.style.gridRow = String(layoutRowPattern[patternIndex] + (cycle * 7));
             }
 
-            const readOrientation = () => {
-                if (!media) return;
-                const width = isVideo ? media.videoWidth : media.naturalWidth;
-                const height = isVideo ? media.videoHeight : media.naturalHeight;
-                if (!width || !height) return;
-                const ratio = width / height;
-                item.classList.toggle('is-portrait', ratio < .9);
-                item.classList.toggle('is-square', ratio >= .9 && ratio <= 1.12);
-                item.style.setProperty('--media-ratio', ratio.toFixed(3));
-            };
+            const applyOrientation = (width, height) => {
+    if (!width || !height) return;
 
-            if (media instanceof HTMLImageElement) {
-                media.loading = index === 0 ? 'eager' : 'lazy';
-                media.decoding = 'async';
-                if (index === 0) media.fetchPriority = 'high';
-                if (media.complete) readOrientation();
-                else media.addEventListener('load', readOrientation, { once: true });
-            } else if (media instanceof HTMLVideoElement) {
-                // Load only metadata up front. The intrinsic dimensions are known before
-                // playback starts, so starting the video cannot resize its gallery block.
-                media.preload = 'metadata';
-                media.setAttribute('preload', 'metadata');
-                media.playsInline = true;
-                if (media.readyState >= 1) readOrientation();
-                else media.addEventListener('loadedmetadata', readOrientation, { once: true });
+    const ratio = width / height;
+
+    item.classList.toggle('is-portrait', ratio < .9);
+    item.classList.toggle('is-square', ratio >= .9 && ratio <= 1.12);
+    item.classList.toggle('is-landscape', ratio > 1.12);
+
+    item.style.setProperty('--media-ratio', ratio.toFixed(3));
+};
+
+const readOrientation = () => {
+    if (!media) return;
+
+    const width = isVideo ? media.videoWidth : media.naturalWidth;
+    const height = isVideo ? media.videoHeight : media.naturalHeight;
+
+    applyOrientation(width, height);
+};
+
+if (media instanceof HTMLImageElement) {
+    media.loading = index === 0 ? 'eager' : 'lazy';
+    media.decoding = 'async';
+
+    if (index === 0) media.fetchPriority = 'high';
+
+    if (media.complete) readOrientation();
+    else media.addEventListener('load', readOrientation, { once: true });
+
+} else if (media instanceof HTMLVideoElement) {
+    media.preload = 'metadata';
+    media.playsInline = true;
+
+    media.addEventListener('loadedmetadata', readOrientation);
+
+    if (media.videoWidth && media.videoHeight) {
+        readOrientation();
+    } else if (media.poster) {
+        const poster = new Image();
+
+        poster.onload = () => {
+            if (!media.videoWidth || !media.videoHeight) {
+                applyOrientation(
+                    poster.naturalWidth,
+                    poster.naturalHeight
+                );
             }
+        };
+
+        poster.src = media.poster;
+    }
+}
         });
     });
 
